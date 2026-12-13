@@ -768,7 +768,9 @@ Essa rede ainda não tem loja cadastrada.
 </div>
 
 <div id="calendarioRede" class="hidden">
+<div id="resumoVerbaAcao" style="position:sticky;top:0;z-index:400;background:#b30000;color:#fff;padding:14px 16px;border-radius:12px;margin:0 0 12px;box-shadow:0 3px 8px rgba(0,0,0,0.35);font-size:18px;font-weight:bold;line-height:1.7;"></div>
 <h3 id="calendarioRedeNome"></h3>
+<button class="secundario" onclick="abrirVerbaRede()">💰 Valor para ação (verba)</button>
 <button onclick="novaAcao()">➕ Nova Ação</button>
 <div id="listaAcoes"></div>
 <button onclick="show('calendarioMenu')" style="position:fixed;bottom:20px;right:20px;width:auto;padding:14px 22px;border-radius:30px;box-shadow:0 4px 12px rgba(0,0,0,0.4);z-index:500;">⬅️ Voltar</button>
@@ -886,6 +888,23 @@ Essa rede ainda não tem loja cadastrada.
 
 </div>
 
+<div id="modalVerbaRede" class="hidden" style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:9999;align-items:center;justify-content:center;">
+<div style="background:#fff;border-radius:16px;width:85%;max-width:340px;overflow:hidden;">
+<div style="background:#b30000;padding:20px;text-align:center;">
+<div style="font-size:32px;margin-bottom:4px;">💰</div>
+<div style="font-size:20px;font-weight:bold;color:#fff;">Valor para ação</div>
+</div>
+<div style="padding:20px;text-align:center;">
+<p id="verbaRedeInfo" style="font-size:14px;color:#333;margin:0 0 8px;line-height:1.5;"></p>
+<input id="verbaRedeInput" inputmode="decimal" placeholder="Valor disponível para ações (R$)" onblur="this.value=formatarMoeda(this.value)" onkeydown="if(event.key==='Enter') salvarVerbaRede()">
+<div style="display:flex;gap:8px;">
+<button class="secundario" style="margin:0;padding:12px;font-size:15px;" onclick="fecharVerbaRede()">Cancelar</button>
+<button style="margin:0;padding:12px;font-size:15px;" onclick="salvarVerbaRede()">Salvar</button>
+</div>
+</div>
+</div>
+</div>
+
 <div id="modalValorAcao" class="hidden" style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:9999;align-items:center;justify-content:center;">
 <div style="background:#fff;border-radius:16px;width:85%;max-width:340px;overflow:hidden;">
 <div style="background:#b30000;padding:20px;text-align:center;">
@@ -999,6 +1018,7 @@ let acoesCalendario=[];
 let acaoRedeAtual=null;
 let acaoEditIndex=null;
 let valorAcaoIndex=null;
+let verbasCalendario={};
 let pesquisasPreco=[];
 let pesqRedeAtual=null;
 let pesqEditIndex=null;
@@ -1132,7 +1152,7 @@ proximoNumeroTroca,
 demandas,agendamentos,
 proximoNumeroDemandaPorRede,
 ocorrencias,proximoNumeroOcorrenciaPorRede,
-simuladosVolume,acoesCalendario,pesquisasPreco
+simuladosVolume,acoesCalendario,pesquisasPreco,verbasCalendario
 }));
 }
 
@@ -1155,6 +1175,7 @@ proximoNumeroOcorrenciaPorRede=d.proximoNumeroOcorrenciaPorRede||{};
 simuladosVolume=d.simuladosVolume||[];
 acoesCalendario=d.acoesCalendario||[];
 pesquisasPreco=d.pesquisasPreco||[];
+verbasCalendario=d.verbasCalendario||{};
 
 // migração: relatórios de troca salvos antes da numeração sequencial ganham número agora
 let semNumero = trocas.filter(t=>!t.numero);
@@ -1577,6 +1598,7 @@ proximoNumeroOcorrenciaPorRede={};
 simuladosVolume=[];
 acoesCalendario=[];
 pesquisasPreco=[];
+verbasCalendario={};
 
 produtos=[];
 categorias=[];
@@ -1600,7 +1622,7 @@ proximoNumeroTroca,
 demandas,agendamentos,
 proximoNumeroDemandaPorRede,
 ocorrencias,proximoNumeroOcorrenciaPorRede,
-simuladosVolume,acoesCalendario,pesquisasPreco,
+simuladosVolume,acoesCalendario,pesquisasPreco,verbasCalendario,
 exportadoEm:new Date().toISOString()
 };
 
@@ -1675,6 +1697,7 @@ proximoNumeroOcorrenciaPorRede=dados.proximoNumeroOcorrenciaPorRede||{};
 simuladosVolume=dados.simuladosVolume||[];
 acoesCalendario=dados.acoesCalendario||[];
 pesquisasPreco=dados.pesquisasPreco||[];
+verbasCalendario=dados.verbasCalendario||{};
 
 save();
 mostrarModalPedidoPro("Backup restaurado com sucesso!","💾");
@@ -5434,7 +5457,7 @@ let ativas=lista.filter(a=>statusAcao(a).ordem===0).length;
 listaRedesCalendario.innerHTML+=`
 <div class="card" onclick="verAcoesRede('${c.nome.replace(/'/g,"\\'")}')">
 <b>${c.nome}</b><br>
-${lista.length} ação(ões) — ${ativas} em andamento
+${lista.length} ação(ões) — ${ativas} em andamento${verbasCalendario[c.nome]?`<br>💰 Disponível: R$ ${fmtMoeda(verbasCalendario[c.nome]-verbaUtilizadaRede(c.nome))}`:""}
 </div>`;
 });
 }
@@ -5447,6 +5470,7 @@ renderListaAcoes();
 }
 
 function renderListaAcoes(){
+renderResumoVerba();
 let lista=acoesCalendario
 .map((a,i)=>({a,i}))
 .filter(x=>x.a.rede===acaoRedeAtual)
@@ -5502,6 +5526,42 @@ acoesCalendario[valorAcaoIndex].editadoEm=new Date().toISOString();
 save();
 fecharValorAcao();
 renderListaAcoes();
+}
+
+/* ---------- Verba (valor para ação) por rede ---------- */
+function verbaUtilizadaRede(rede){
+return acoesCalendario.filter(a=>a.rede===rede).reduce((t,a)=>t+(a.valorGerado||0),0);
+}
+
+function renderResumoVerba(){
+let verba=verbasCalendario[acaoRedeAtual]||0;
+let usado=verbaUtilizadaRede(acaoRedeAtual);
+let disp=verba-usado;
+resumoVerbaAcao.innerHTML=`
+VALOR PARA AÇÃO: R$ ${fmtMoeda(verba)}<br>
+VALOR UTILIZADO: R$ ${fmtMoeda(usado)}<br>
+<span style="background:${disp<0?'#ffcc00':'#fff'};color:${disp<0?'#b30000':'#1a7f37'};padding:2px 8px;border-radius:6px;display:inline-block;">VALOR DISPONÍVEL: R$ ${disp<0?"-":""}${fmtMoeda(Math.abs(disp))}</span>
+${disp<0?'<div style="font-size:14px;margin-top:4px;">⚠️ Verba estourada</div>':''}`;
+}
+
+function abrirVerbaRede(){
+verbaRedeInfo.textContent=acaoRedeAtual;
+verbaRedeInput.value=verbasCalendario[acaoRedeAtual]?formatarMoeda(verbasCalendario[acaoRedeAtual]):"";
+modalVerbaRede.classList.remove("hidden");
+modalVerbaRede.style.display="flex";
+setTimeout(()=>verbaRedeInput.focus(),50);
+}
+
+function fecharVerbaRede(){
+modalVerbaRede.classList.add("hidden");
+modalVerbaRede.style.display="none";
+}
+
+function salvarVerbaRede(){
+verbasCalendario[acaoRedeAtual]=parseMoeda(verbaRedeInput.value);
+save();
+fecharVerbaRede();
+renderResumoVerba();
 }
 
 function popularCategoriaAcao(){
