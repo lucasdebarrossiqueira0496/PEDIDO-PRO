@@ -411,6 +411,8 @@ margin:16px 0;
 
 <div class="card" id="calculos"></div>
 
+<button onclick="salvarCategoriaPedido()">✅ Salvar categoria</button>
+
 <h3>📊 Histórico da categoria</h3>
 <div id="historicoCategoria" class="historico"></div>
 
@@ -752,7 +754,7 @@ Essa rede ainda não tem loja cadastrada.
 
 <textarea id="pesqObs" placeholder="Observações (opcional)..."></textarea>
 
-<button onclick="salvarPesquisa()">💾 Salvar Pesquisa</button>
+<button onclick="salvarPesquisa()">💾 Salvar Pesquisa Completa</button>
 <button onclick="show('pesquisaRede')" style="position:fixed;bottom:20px;right:20px;width:auto;padding:14px 22px;border-radius:30px;box-shadow:0 4px 12px rgba(0,0,0,0.4);z-index:500;">⬅️ Voltar</button>
 </div>
 
@@ -791,7 +793,7 @@ Essa rede ainda não tem loja cadastrada.
 
 <textarea id="acaoObs" placeholder="Observações (opcional)..."></textarea>
 
-<button onclick="salvarAcao()">💾 Salvar Ação</button>
+<button onclick="salvarAcao()">💾 Salvar Ação Completa</button>
 <button onclick="show('calendarioRede')" style="position:fixed;bottom:20px;right:20px;width:auto;padding:14px 22px;border-radius:30px;box-shadow:0 4px 12px rgba(0,0,0,0.4);z-index:500;">⬅️ Voltar</button>
 </div>
 
@@ -982,6 +984,7 @@ let simuladosVolume=[];
 
 /* controle de edição */
 let pedidoEditIndex=null;
+let categoriasSalvasPedido=[];
 let trocaEditIndex=null;
 let itemTrocaEditIndex=null;
 let orcamentoRedeIndex=null;
@@ -2216,6 +2219,7 @@ clienteAtual=clientes[clienteSelect.value];
 dataAtual=dataPedido.value || new Date().toISOString().split("T")[0];
 pedidoEditIndex=null;
 pedidoAtual=[];
+categoriasSalvasPedido=[];
 valorEncarte.value="";
 infoPedido.innerHTML=montarInfoPedido();
 show("pedido");
@@ -2272,6 +2276,13 @@ qtdCaixaPedido.value="";
 zerarCalculosTempoReal();
 renderHistoricoCategoria();
 render();
+// se a categoria já tem itens no pedido, volta com o preço e a bonificação preenchidos
+let jaAdicionado=cat?pedidoAtual.find(p=>p.categoria===cat.nome):null;
+if(jaAdicionado){
+valorUnit.value=String(jaAdicionado.val).replace(".",",");
+bonificacao.value=jaAdicionado.bon?String(jaAdicionado.bon).replace(".",","):"";
+valorUnit.dispatchEvent(new Event("input",{bubbles:true}));
+}
 }
 
 // HISTÓRICO
@@ -2388,11 +2399,48 @@ val:parse(valorUnit.value),
 bon:parse(bonificacao.value),
 un:c.qtd
 });
+categoriasSalvasPedido=categoriasSalvasPedido.filter(n=>n!==c.nome);
 
 render();
 
 qtdCaixaPedido.value="";
 zerarCalculosTempoReal();
+}
+
+// REMOVER ITEM (a categoria deixa de estar "salva" até confirmar de novo)
+function removerItemPedido(i){
+let p=pedidoAtual[i];
+if(p) categoriasSalvasPedido=categoriasSalvasPedido.filter(n=>n!==p.categoria);
+pedidoAtual.splice(i,1);
+render();
+}
+
+// SALVAR CATEGORIA — confirma a categoria e já guarda o pedido no aparelho
+function salvarCategoriaPedido(){
+let c=categorias[categoriaSelect.value];
+if(!c){mostrarModalPedidoPro("Selecione uma categoria.","⚠️");return;}
+if(!(parse(valorUnit.value)>0)){mostrarModalPedidoPro(`Informe o preço da categoria:\n${c.nome}`,"⚠️");return;}
+// sabor digitado e ainda não adicionado: entra junto
+if((parseInt(qtdCaixaPedido.value)||0)>0) addItem();
+let itensCat=pedidoAtual.filter(p=>p.categoria===c.nome && p.cx>0);
+if(itensCat.length===0){mostrarModalPedidoPro(`Informe a quantidade de caixas de pelo menos um sabor da categoria:\n${c.nome}`,"⚠️");return;}
+let novoVal=parse(valorUnit.value), novoBon=parse(bonificacao.value);
+pedidoAtual.forEach(p=>{ if(p.categoria===c.nome){p.val=novoVal;p.bon=novoBon;} });
+if(!categoriasSalvasPedido.includes(c.nome)) categoriasSalvasPedido.push(c.nome);
+// guarda o pedido (cria na 1ª categoria salva; nas seguintes atualiza o mesmo pedido)
+let registro={cliente:clienteAtual.nome,data:dataAtual,itens:JSON.parse(JSON.stringify(pedidoAtual)),valorEncarte:parseMoeda(valorEncarte.value)};
+if(pedidoEditIndex!==null && pedidos[pedidoEditIndex]){
+pedidos[pedidoEditIndex]=registro;
+}else{
+pedidos.push(registro);
+pedidoEditIndex=pedidos.length-1;
+}
+save();
+// limpa os campos e segue para a próxima categoria da lista
+let posAtual=categoriaSelect.selectedIndex;
+if(posAtual>=0 && posAtual<categoriaSelect.options.length-1) categoriaSelect.selectedIndex=posAtual+1;
+onChangeCategoriaPedido();
+mostrarModalPedidoPro(`Categoria salva!\n${c.nome}`,"✅");
 }
 
 // RENDER
@@ -2453,7 +2501,7 @@ totalM3Pedido+=p.cx*m3Cat;
 htmlItensCategoria+=`
 <div class="card">
 ${p.produto||p.categoria} — ${p.cx} cx
-<button class="pequeno excluir" onclick="pedidoAtual.splice(${i},1);render()">❌</button>
+<button class="pequeno excluir" onclick="removerItemPedido(${i})">❌</button>
 </div>`;
 });
 
@@ -2462,7 +2510,7 @@ let bonifCategoria=indicesDaCategoria.length?pedidoAtual[indicesDaCategoria[0]].
 let precoComBonifCategoria=precoCategoria/(1+bonifCategoria/100);
 
 itens.innerHTML+=`
-<h4>${nomeCategoria}</h4>
+<h4>${nomeCategoria}${categoriasSalvasPedido.includes(nomeCategoria)?' <span style="color:#1a7f37;font-size:15px;">✅ salva</span>':''}</h4>
 <div class="card">
 📦 Total de Caixas: ${cxCategoria}<br>
 🎁 Caixas Bonificadas: ${cxBonCategoria.toFixed(2)}<br>
@@ -2814,6 +2862,7 @@ pedidos.push({cliente:clienteAtual.nome,data:dataAtual,itens:pedidoAtual,valorEn
 
 save();
 pedidoAtual=[];
+categoriasSalvasPedido=[];
 valorEncarte.value="";
 render();
 mostrarModalPedidoPro("Pedido salvo com sucesso!","💾");
@@ -2825,6 +2874,7 @@ let p=pedidos[i];
 clienteAtual=clientes.find(c=>c.nome===p.cliente) || {nome:p.cliente};
 dataAtual=p.data;
 pedidoAtual=JSON.parse(JSON.stringify(p.itens));
+categoriasSalvasPedido=[...new Set(pedidoAtual.map(x=>x.categoria))];
 pedidoEditIndex=i;
 valorEncarte.value=p.valorEncarte?formatarMoeda(p.valorEncarte):"";
 
@@ -5477,7 +5527,7 @@ show("calendarioForm");
 function editarAcao(i){
 let a=acoesCalendario[i];
 acaoEditIndex=i;
-acaoCategoriasSelecionadas=a.categorias.map(c=>({categoria:c.categoria,precoOferta:formatarMoeda(c.precoOferta),custoSellOut:formatarMoeda(c.custoSellOut)}));
+acaoCategoriasSelecionadas=a.categorias.map(c=>({categoria:c.categoria,precoOferta:formatarMoeda(c.precoOferta),custoSellOut:formatarMoeda(c.custoSellOut),salva:true}));
 calendarioFormTitulo.innerText=`Editar Ação — ${a.rede}`;
 acaoInicio.value=a.inicio;
 acaoFinal.value=a.final;
@@ -5492,12 +5542,17 @@ function adicionarCategoriaAcao(){
 let cat=acaoCategoriaSelect.value;
 if(!cat){mostrarModalPedidoPro("Selecione uma categoria.","⚠️");return;}
 if(acaoCategoriasSelecionadas.some(c=>c.categoria===cat)){mostrarModalPedidoPro("Essa categoria já foi adicionada.","⚠️");return;}
-acaoCategoriasSelecionadas.push({categoria:cat,precoOferta:"",custoSellOut:""});
+acaoCategoriasSelecionadas.push({categoria:cat,precoOferta:"",custoSellOut:"",salva:false});
 renderListaCategoriasAcao();
 }
 
 function removerCategoriaAcao(i){
 acaoCategoriasSelecionadas.splice(i,1);
+renderListaCategoriasAcao();
+}
+
+function editarCategoriaAcao(i){
+acaoCategoriasSelecionadas[i].salva=false;
 renderListaCategoriasAcao();
 }
 
@@ -5510,12 +5565,23 @@ return;
 acaoCategoriasSelecionadas.forEach((c,i)=>{
 let d=document.createElement("div");
 d.className="card";
+if(c.salva){
+d.style.borderLeft="6px solid #1a7f37";
+d.innerHTML=`<div style="color:#1a7f37;font-weight:bold;">✅ Categoria salva</div>
+<b>${c.categoria}</b><br>
+Oferta: R$ ${fmtMoeda(parseMoeda(c.precoOferta))} | Sell Out: R$ ${fmtMoeda(parseMoeda(c.custoSellOut))}/un<br>
+<button class="pequeno editar" onclick="editarCategoriaAcao(${i})">✏️ Editar</button>
+<button class="pequeno excluir" onclick="removerCategoriaAcao(${i})">❌ Remover</button>`;
+listaCategoriasAcao.appendChild(d);
+return;
+}
 d.innerHTML=`<b>${c.categoria}</b>
 <button class="pequeno excluir" onclick="removerCategoriaAcao(${i})">❌</button>
 <label>Preço de oferta (R$)</label>
-<input inputmode="decimal" placeholder="Ex: 5,99" value="${c.precoOferta}">
+<input inputmode="decimal" placeholder="Ex: 5,99" value="${escAttr(c.precoOferta)}">
 <label>Custo de Sell Out por unidade (R$)</label>
-<input inputmode="decimal" placeholder="Ex: 0,50" value="${c.custoSellOut}">`;
+<input inputmode="decimal" placeholder="Ex: 0,50" value="${escAttr(c.custoSellOut)}">
+<button onclick="salvarCategoriaAcao(${i})">✅ Salvar categoria</button>`;
 let ins=d.querySelectorAll("input");
 ins[0].oninput=()=>{c.precoOferta=ins[0].value;};
 ins[0].onblur=()=>{ins[0].value=formatarMoeda(ins[0].value);c.precoOferta=ins[0].value;};
@@ -5525,34 +5591,65 @@ listaCategoriasAcao.appendChild(d);
 });
 }
 
-function salvarAcao(){
-if(!acaoInicio.value){mostrarModalPedidoPro("Informe a data de início.","⚠️");return;}
-if(!acaoFinal.value){mostrarModalPedidoPro("Informe a data final.","⚠️");return;}
-if(acaoFinal.value<acaoInicio.value){mostrarModalPedidoPro("A data final não pode ser anterior ao início.","⚠️");return;}
-if(acaoCategoriasSelecionadas.length===0){mostrarModalPedidoPro("Adicione ao menos uma categoria.","⚠️");return;}
-for(let c of acaoCategoriasSelecionadas){
-if(!(parseMoeda(c.precoOferta)>0)){mostrarModalPedidoPro(`Informe o preço de oferta da categoria:\n${c.categoria}`,"⚠️");return;}
+function validarCategoriaAcao(c){
+if(!(parseMoeda(c.precoOferta)>0)){mostrarModalPedidoPro(`Informe o preço de oferta da categoria:\n${c.categoria}`,"⚠️");return null;}
+return {categoria:c.categoria,precoOferta:parseMoeda(c.precoOferta),custoSellOut:parseMoeda(c.custoSellOut)};
 }
+
+function validarPeriodoAcao(){
+if(!acaoInicio.value){mostrarModalPedidoPro("Informe a data de início.","⚠️");return false;}
+if(!acaoFinal.value){mostrarModalPedidoPro("Informe a data final.","⚠️");return false;}
+if(acaoFinal.value<acaoInicio.value){mostrarModalPedidoPro("A data final não pode ser anterior ao início.","⚠️");return false;}
+return true;
+}
+
+function gravarAcao(cats){
 let u=usuarioAtivo();
 let registro={
 rede:acaoRedeAtual,
 inicio:acaoInicio.value,
 final:acaoFinal.value,
-categorias:acaoCategoriasSelecionadas.map(c=>({categoria:c.categoria,precoOferta:parseMoeda(c.precoOferta),custoSellOut:parseMoeda(c.custoSellOut)})),
+categorias:cats,
 valorGerado:parseMoeda(acaoValorGerado.value),
 observacao:acaoObs.value.trim(),
 vendedor:u?u.nome:"-"
 };
-if(acaoEditIndex!==null){
+if(acaoEditIndex!==null && acoesCalendario[acaoEditIndex]){
 registro.criadoEm=acoesCalendario[acaoEditIndex].criadoEm;
 registro.editadoEm=new Date().toISOString();
 acoesCalendario[acaoEditIndex]=registro;
-acaoEditIndex=null;
 }else{
 registro.criadoEm=new Date().toISOString();
 acoesCalendario.push(registro);
+acaoEditIndex=acoesCalendario.length-1;
 }
 save();
+}
+
+function salvarCategoriaAcao(i){
+if(!validarPeriodoAcao()) return;
+let c=acaoCategoriasSelecionadas[i];
+if(!validarCategoriaAcao(c)) return;
+c.salva=true;
+let cats=[];
+acaoCategoriasSelecionadas.forEach(x=>{ if(x.salva){ let v=validarCategoriaAcao(x); if(v) cats.push(v); } });
+gravarAcao(cats);
+renderListaCategoriasAcao();
+mostrarModalPedidoPro(`Categoria salva!\n${c.categoria}`,"✅");
+}
+
+function salvarAcao(){
+if(!validarPeriodoAcao()) return;
+if(acaoCategoriasSelecionadas.length===0){mostrarModalPedidoPro("Adicione ao menos uma categoria.","⚠️");return;}
+let cats=[];
+for(let c of acaoCategoriasSelecionadas){
+let v=validarCategoriaAcao(c);
+if(!v) return;
+cats.push(v);
+}
+acaoCategoriasSelecionadas.forEach(c=>c.salva=true);
+gravarAcao(cats);
+acaoEditIndex=null;
 mostrarModalPedidoPro("Ação salva!","💾");
 show("calendarioRede");
 renderListaAcoes();
@@ -5686,7 +5783,8 @@ pesqEditIndex=i;
 pesqCategorias=p.categorias.map(c=>({
 categoria:c.categoria,
 precoNinfa:formatarMoeda(c.precoNinfa),
-concorrentes:(c.concorrentes||[]).map(k=>({marca:k.marca,preco:formatarMoeda(k.preco)}))
+concorrentes:(c.concorrentes||[]).map(k=>({marca:k.marca,preco:formatarMoeda(k.preco)})),
+salva:true
 }));
 pesquisaFormTitulo.innerText=`Editar Pesquisa — ${p.rede}`;
 pesqData.value=dataPesquisa(p);
@@ -5700,7 +5798,7 @@ function adicionarCategoriaPesquisa(){
 let cat=pesqCategoriaSelect.value;
 if(!cat){mostrarModalPedidoPro("Selecione uma categoria.","⚠️");return;}
 if(pesqCategorias.some(c=>c.categoria===cat)){mostrarModalPedidoPro("Essa categoria já foi adicionada.","⚠️");return;}
-pesqCategorias.push({categoria:cat,precoNinfa:"",concorrentes:[]});
+pesqCategorias.push({categoria:cat,precoNinfa:"",concorrentes:[],salva:false});
 renderCategoriasPesquisa();
 }
 
@@ -5719,6 +5817,11 @@ pesqCategorias[i].concorrentes.splice(k,1);
 renderCategoriasPesquisa();
 }
 
+function editarCategoriaPesquisa(i){
+pesqCategorias[i].salva=false;
+renderCategoriasPesquisa();
+}
+
 function renderCategoriasPesquisa(){
 listaCategoriasPesquisa.innerHTML="";
 if(pesqCategorias.length===0){
@@ -5728,12 +5831,26 @@ return;
 pesqCategorias.forEach((c,i)=>{
 let d=document.createElement("div");
 d.className="card";
+if(c.salva){
+let linhas=`Ninfa: R$ ${fmtMoeda(parseMoeda(c.precoNinfa))}`;
+c.concorrentes.forEach(k=>{
+if((k.marca||"").trim()) linhas+=`<br>${escAttr(k.marca)}: R$ ${fmtMoeda(parseMoeda(k.preco))}`;
+});
+d.style.borderLeft="6px solid #1a7f37";
+d.innerHTML=`<div style="color:#1a7f37;font-weight:bold;">✅ Categoria salva</div>
+<b>${c.categoria}</b><br>${linhas}<br>
+<button class="pequeno editar" onclick="editarCategoriaPesquisa(${i})">✏️ Editar</button>
+<button class="pequeno excluir" onclick="removerCategoriaPesquisa(${i})">❌ Remover</button>`;
+listaCategoriasPesquisa.appendChild(d);
+return;
+}
 d.innerHTML=`<b>${c.categoria}</b>
 <button class="pequeno excluir" onclick="removerCategoriaPesquisa(${i})">❌</button>
 <label>Preço da Ninfa no PDV (R$)</label>
 <input class="pNinfa" inputmode="decimal" placeholder="Ex: 5,99" value="${escAttr(c.precoNinfa)}">
 <div class="listaConc"></div>
-<button class="secundario pequeno" onclick="adicionarConcorrentePesquisa(${i})">➕ Adicionar marca concorrente</button>`;
+<button class="secundario pequeno" onclick="adicionarConcorrentePesquisa(${i})">➕ Adicionar marca concorrente</button>
+<button onclick="salvarCategoriaPesquisa(${i})">✅ Salvar categoria</button>`;
 let inN=d.querySelector(".pNinfa");
 inN.oninput=()=>{c.precoNinfa=inN.value;};
 inN.onblur=()=>{inN.value=formatarMoeda(inN.value);c.precoNinfa=inN.value;};
@@ -5754,34 +5871,60 @@ listaCategoriasPesquisa.appendChild(d);
 });
 }
 
+// valida uma categoria; devolve o objeto pronto ou null (já mostrando o aviso)
+function validarCategoriaPesquisa(c){
+if(!(parseMoeda(c.precoNinfa)>0)){mostrarModalPedidoPro(`Informe o preço da Ninfa no PDV da categoria:\n${c.categoria}`,"⚠️");return null;}
+let concs=[];
+for(let k of c.concorrentes){
+let marca=(k.marca||"").trim(), preco=parseMoeda(k.preco);
+if(!marca && !(preco>0)) continue; // linha vazia: ignora
+if(!marca){mostrarModalPedidoPro(`Informe a marca concorrente da categoria:\n${c.categoria}`,"⚠️");return null;}
+if(!(preco>0)){mostrarModalPedidoPro(`Informe o preço da marca ${marca} (${c.categoria}).`,"⚠️");return null;}
+concs.push({marca,preco});
+}
+return {categoria:c.categoria,precoNinfa:parseMoeda(c.precoNinfa),concorrentes:concs};
+}
+
+// grava no aparelho a pesquisa com as categorias informadas
+function gravarPesquisa(cats){
+let u=usuarioAtivo();
+let registro={rede:pesqRedeAtual,data:pesqData.value,categorias:cats,observacao:pesqObs.value.trim(),vendedor:u?u.nome:"-"};
+if(pesqEditIndex!==null && pesquisasPreco[pesqEditIndex]){
+registro.criadoEm=pesquisasPreco[pesqEditIndex].criadoEm;
+registro.editadoEm=new Date().toISOString();
+pesquisasPreco[pesqEditIndex]=registro;
+}else{
+registro.criadoEm=new Date().toISOString();
+pesquisasPreco.push(registro);
+pesqEditIndex=pesquisasPreco.length-1;
+}
+save();
+}
+
+function salvarCategoriaPesquisa(i){
+if(!pesqData.value){mostrarModalPedidoPro("Informe a data da pesquisa.","⚠️");return;}
+let c=pesqCategorias[i];
+if(!validarCategoriaPesquisa(c)) return;
+c.salva=true;
+let cats=[];
+pesqCategorias.forEach(x=>{ if(x.salva){ let v=validarCategoriaPesquisa(x); if(v) cats.push(v); } });
+gravarPesquisa(cats);
+renderCategoriasPesquisa();
+mostrarModalPedidoPro(`Categoria salva!\n${c.categoria}`,"✅");
+}
+
 function salvarPesquisa(){
 if(!pesqData.value){mostrarModalPedidoPro("Informe a data da pesquisa.","⚠️");return;}
 if(pesqCategorias.length===0){mostrarModalPedidoPro("Adicione ao menos uma categoria.","⚠️");return;}
 let cats=[];
 for(let c of pesqCategorias){
-if(!(parseMoeda(c.precoNinfa)>0)){mostrarModalPedidoPro(`Informe o preço da Ninfa no PDV da categoria:\n${c.categoria}`,"⚠️");return;}
-let concs=[];
-for(let k of c.concorrentes){
-let marca=(k.marca||"").trim(), preco=parseMoeda(k.preco);
-if(!marca && !(preco>0)) continue; // linha vazia: ignora
-if(!marca){mostrarModalPedidoPro(`Informe a marca concorrente da categoria:\n${c.categoria}`,"⚠️");return;}
-if(!(preco>0)){mostrarModalPedidoPro(`Informe o preço da marca ${marca} (${c.categoria}).`,"⚠️");return;}
-concs.push({marca,preco});
+let v=validarCategoriaPesquisa(c);
+if(!v) return;
+cats.push(v);
 }
-cats.push({categoria:c.categoria,precoNinfa:parseMoeda(c.precoNinfa),concorrentes:concs});
-}
-let u=usuarioAtivo();
-let registro={rede:pesqRedeAtual,data:pesqData.value,categorias:cats,observacao:pesqObs.value.trim(),vendedor:u?u.nome:"-"};
-if(pesqEditIndex!==null){
-registro.criadoEm=pesquisasPreco[pesqEditIndex].criadoEm;
-registro.editadoEm=new Date().toISOString();
-pesquisasPreco[pesqEditIndex]=registro;
+pesqCategorias.forEach(c=>c.salva=true);
+gravarPesquisa(cats);
 pesqEditIndex=null;
-}else{
-registro.criadoEm=new Date().toISOString();
-pesquisasPreco.push(registro);
-}
-save();
 mostrarModalPedidoPro("Pesquisa salva!","💾");
 show("pesquisaRede");
 renderListaPesquisas();
