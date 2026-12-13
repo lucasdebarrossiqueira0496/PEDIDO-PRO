@@ -5,6 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PEDIDO PRO</title>
 
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ffcc00">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pedido Pro">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
+
+
 <style>
 body{
 font-family:Arial;
@@ -229,6 +240,8 @@ margin:16px 0;
 <button onclick="show('trocaMenu')">🔄 RELATÓRIO DE TROCA</button>
 <button onclick="renderOcorrenciaMenu()">⚠️ OCORRÊNCIA</button>
 <button onclick="show('agenda')">📅 AGENDA</button>
+<button onclick="renderCalendarioMenu()">🗓️ CALENDÁRIO DE AÇÕES</button>
+<button onclick="renderPesquisaMenu()">🏷️ PESQUISA DE PREÇO</button>
 <button onclick="renderDemandasMenu()">📌 DEMANDAS</button>
 <button class="secundario" onclick="mostrarTelaLogin()">👤 TROCAR DE USUÁRIO</button>
 <button onclick="show('backup')">💾 BACKUP / RESTAURAR</button>
@@ -710,6 +723,78 @@ Essa rede ainda não tem loja cadastrada.
 <button onclick="show('ocorrenciaRede')" style="position:fixed;bottom:20px;right:20px;width:auto;padding:14px 22px;border-radius:30px;box-shadow:0 4px 12px rgba(0,0,0,0.4);z-index:500;">⬅️ Voltar</button>
 </div>
 
+<!-- ===================== PESQUISA DE PREÇO ===================== -->
+<div id="pesquisaMenu" class="hidden">
+<h2>Pesquisa de Preço</h2>
+<button class="secundario" onclick="show('redes')">➕ Cadastrar Nova Rede</button>
+<div class="aviso">Selecione uma rede para ver ou fazer pesquisas de preço (Ninfa x concorrência) no PDV.</div>
+<div id="listaRedesPesquisa"></div>
+<button onclick="voltar()" style="position:fixed;bottom:20px;right:20px;width:auto;padding:14px 22px;border-radius:30px;box-shadow:0 4px 12px rgba(0,0,0,0.4);z-index:500;">⬅️ Voltar</button>
+</div>
+
+<div id="pesquisaRede" class="hidden">
+<h3 id="pesquisaRedeNome"></h3>
+<button onclick="novaPesquisa()">➕ Nova Pesquisa</button>
+<div id="listaPesquisas"></div>
+<button onclick="show('pesquisaMenu')" style="position:fixed;bottom:20px;right:20px;width:auto;padding:14px 22px;border-radius:30px;box-shadow:0 4px 12px rgba(0,0,0,0.4);z-index:500;">⬅️ Voltar</button>
+</div>
+
+<div id="pesquisaForm" class="hidden">
+<h3 id="pesquisaFormTitulo"></h3>
+
+<h4>Data da pesquisa</h4>
+<input type="date" id="pesqData">
+
+<h4>Categorias pesquisadas</h4>
+<select id="pesqCategoriaSelect"></select>
+<button class="secundario" onclick="adicionarCategoriaPesquisa()">➕ Adicionar Categoria</button>
+<div id="listaCategoriasPesquisa"></div>
+
+<textarea id="pesqObs" placeholder="Observações (opcional)..."></textarea>
+
+<button onclick="salvarPesquisa()">💾 Salvar Pesquisa</button>
+<button onclick="show('pesquisaRede')" style="position:fixed;bottom:20px;right:20px;width:auto;padding:14px 22px;border-radius:30px;box-shadow:0 4px 12px rgba(0,0,0,0.4);z-index:500;">⬅️ Voltar</button>
+</div>
+
+<!-- ===================== CALENDÁRIO DE AÇÕES ===================== -->
+<div id="calendarioMenu" class="hidden">
+<h2>Calendário de Ações</h2>
+<button class="secundario" onclick="show('redes')">➕ Cadastrar Nova Rede</button>
+<div class="aviso">Selecione uma rede para ver ou cadastrar as ações de oferta (preço de oferta e Sell Out por categoria).</div>
+<div id="listaRedesCalendario"></div>
+<button onclick="voltar()" style="position:fixed;bottom:20px;right:20px;width:auto;padding:14px 22px;border-radius:30px;box-shadow:0 4px 12px rgba(0,0,0,0.4);z-index:500;">⬅️ Voltar</button>
+</div>
+
+<div id="calendarioRede" class="hidden">
+<h3 id="calendarioRedeNome"></h3>
+<button onclick="novaAcao()">➕ Nova Ação</button>
+<div id="listaAcoes"></div>
+<button onclick="show('calendarioMenu')" style="position:fixed;bottom:20px;right:20px;width:auto;padding:14px 22px;border-radius:30px;box-shadow:0 4px 12px rgba(0,0,0,0.4);z-index:500;">⬅️ Voltar</button>
+</div>
+
+<div id="calendarioForm" class="hidden">
+<h3 id="calendarioFormTitulo"></h3>
+
+<h4>Período de ativação da oferta</h4>
+<label>Início</label>
+<input type="date" id="acaoInicio">
+<label>Final</label>
+<input type="date" id="acaoFinal">
+
+<h4>Categorias da ação</h4>
+<select id="acaoCategoriaSelect"></select>
+<button class="secundario" onclick="adicionarCategoriaAcao()">➕ Adicionar Categoria</button>
+<div id="listaCategoriasAcao"></div>
+
+<h4>Valor gerado Sell Out (R$)</h4>
+<input id="acaoValorGerado" inputmode="decimal" placeholder="Opcional — preencha quando souber o resultado" onblur="this.value=formatarMoeda(this.value)">
+
+<textarea id="acaoObs" placeholder="Observações (opcional)..."></textarea>
+
+<button onclick="salvarAcao()">💾 Salvar Ação</button>
+<button onclick="show('calendarioRede')" style="position:fixed;bottom:20px;right:20px;width:auto;padding:14px 22px;border-radius:30px;box-shadow:0 4px 12px rgba(0,0,0,0.4);z-index:500;">⬅️ Voltar</button>
+</div>
+
 <!-- ===================== AGENDA ===================== -->
 <div id="agenda" class="hidden">
 <h2>Agenda</h2>
@@ -797,6 +882,23 @@ Essa rede ainda não tem loja cadastrada.
 <div id="listaSimuladosVolume"></div>
 </div>
 
+</div>
+
+<div id="modalValorAcao" class="hidden" style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:9999;align-items:center;justify-content:center;">
+<div style="background:#fff;border-radius:16px;width:85%;max-width:340px;overflow:hidden;">
+<div style="background:#b30000;padding:20px;text-align:center;">
+<div style="font-size:32px;margin-bottom:4px;">💰</div>
+<div style="font-size:20px;font-weight:bold;color:#fff;">Valor gerado Sell Out</div>
+</div>
+<div style="padding:20px;text-align:center;">
+<p id="valorAcaoInfo" style="font-size:14px;color:#333;margin:0 0 8px;line-height:1.5;"></p>
+<input id="valorAcaoInput" inputmode="decimal" placeholder="Valor em R$ (ex: 1.500,00)" onblur="this.value=formatarMoeda(this.value)" onkeydown="if(event.key==='Enter') salvarValorAcao()">
+<div style="display:flex;gap:8px;">
+<button class="secundario" style="margin:0;padding:12px;font-size:15px;" onclick="fecharValorAcao()">Cancelar</button>
+<button style="margin:0;padding:12px;font-size:15px;" onclick="salvarValorAcao()">Salvar</button>
+</div>
+</div>
+</div>
 </div>
 
 <div id="modalProtocoloTroca" class="hidden" style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:9999;align-items:center;justify-content:center;">
@@ -890,6 +992,15 @@ let ocorrenciaEditIndex=null;
 let ocorrenciaLojaSelecionada=null;
 let ocorrenciaFontesExtras=[];
 let ocorrenciaCategoriasSelecionadas=[];
+let acoesCalendario=[];
+let acaoRedeAtual=null;
+let acaoEditIndex=null;
+let valorAcaoIndex=null;
+let pesquisasPreco=[];
+let pesqRedeAtual=null;
+let pesqEditIndex=null;
+let pesqCategorias=[];
+let acaoCategoriasSelecionadas=[];
 
 /* estado temporário do fluxo de troca */
 let trocaAtual={
@@ -1018,7 +1129,7 @@ proximoNumeroTroca,
 demandas,agendamentos,
 proximoNumeroDemandaPorRede,
 ocorrencias,proximoNumeroOcorrenciaPorRede,
-simuladosVolume
+simuladosVolume,acoesCalendario,pesquisasPreco
 }));
 }
 
@@ -1039,6 +1150,8 @@ proximoNumeroDemandaPorRede=d.proximoNumeroDemandaPorRede||{};
 ocorrencias=d.ocorrencias||[];
 proximoNumeroOcorrenciaPorRede=d.proximoNumeroOcorrenciaPorRede||{};
 simuladosVolume=d.simuladosVolume||[];
+acoesCalendario=d.acoesCalendario||[];
+pesquisasPreco=d.pesquisasPreco||[];
 
 // migração: relatórios de troca salvos antes da numeração sequencial ganham número agora
 let semNumero = trocas.filter(t=>!t.numero);
@@ -1447,7 +1560,7 @@ if(id==="agenda") renderAgendaMenu();
 function voltar(){show("menu");}
 
 async function resetarTudo(){
-if(await confirmarPedidoPro("Isso vai apagar redes, lojas, pedidos, relatórios de troca, demandas, ocorrências, simulados de carga e agenda.\n\nAs categorias e produtos padrão NÃO serão apagados — eles voltam sempre restaurados automaticamente.\n\nContinuar?")){
+if(await confirmarPedidoPro("Isso vai apagar redes, lojas, pedidos, relatórios de troca, demandas, ocorrências, ações do calendário, pesquisas de preço, simulados de carga e agenda.\n\nAs categorias e produtos padrão NÃO serão apagados — eles voltam sempre restaurados automaticamente.\n\nContinuar?")){
 clientes=[];
 lojas=[];
 pedidos=[];
@@ -1459,6 +1572,8 @@ proximoNumeroDemandaPorRede={};
 ocorrencias=[];
 proximoNumeroOcorrenciaPorRede={};
 simuladosVolume=[];
+acoesCalendario=[];
+pesquisasPreco=[];
 
 produtos=[];
 categorias=[];
@@ -1482,7 +1597,7 @@ proximoNumeroTroca,
 demandas,agendamentos,
 proximoNumeroDemandaPorRede,
 ocorrencias,proximoNumeroOcorrenciaPorRede,
-simuladosVolume,
+simuladosVolume,acoesCalendario,pesquisasPreco,
 exportadoEm:new Date().toISOString()
 };
 
@@ -1555,6 +1670,8 @@ proximoNumeroDemandaPorRede=dados.proximoNumeroDemandaPorRede||{};
 ocorrencias=dados.ocorrencias||[];
 proximoNumeroOcorrenciaPorRede=dados.proximoNumeroOcorrenciaPorRede||{};
 simuladosVolume=dados.simuladosVolume||[];
+acoesCalendario=dados.acoesCalendario||[];
+pesquisasPreco=dados.pesquisasPreco||[];
 
 save();
 mostrarModalPedidoPro("Backup restaurado com sucesso!","💾");
@@ -5233,6 +5350,507 @@ ${blocosHtml}`;
 });
 
 show("divisaoCargaPedido");
+}
+
+
+/* =========================================================
+   CALENDÁRIO DE AÇÕES — oferta por categoria + Sell Out
+   ========================================================= */
+function hojeISO(){
+let d=new Date();
+return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+
+function statusAcao(a){
+let h=hojeISO();
+if(h<a.inicio){
+let dias=Math.round((new Date(a.inicio+"T00:00:00")-new Date(h+"T00:00:00"))/86400000);
+return {ordem:1,txt:`🕒 Futura — começa em ${dias} dia(s)`,cor:"#b36b00"};
+}
+if(h>a.final) return {ordem:2,txt:"⚪ Encerrada",cor:"#777"};
+return {ordem:0,txt:"🟢 Em andamento",cor:"#1a7f37"};
+}
+
+function renderCalendarioMenu(){
+show("calendarioMenu");
+listaRedesCalendario.innerHTML="";
+if(clientes.length===0){
+listaRedesCalendario.innerHTML="<div class='card'>Nenhuma rede cadastrada ainda.</div>";
+return;
+}
+clientes.forEach(c=>{
+let lista=acoesCalendario.filter(a=>a.rede===c.nome);
+let ativas=lista.filter(a=>statusAcao(a).ordem===0).length;
+listaRedesCalendario.innerHTML+=`
+<div class="card" onclick="verAcoesRede('${c.nome.replace(/'/g,"\\'")}')">
+<b>${c.nome}</b><br>
+${lista.length} ação(ões) — ${ativas} em andamento
+</div>`;
+});
+}
+
+function verAcoesRede(nome){
+acaoRedeAtual=nome;
+calendarioRedeNome.innerText=`Calendário de Ações — ${nome}`;
+show("calendarioRede");
+renderListaAcoes();
+}
+
+function renderListaAcoes(){
+let lista=acoesCalendario
+.map((a,i)=>({a,i}))
+.filter(x=>x.a.rede===acaoRedeAtual)
+.sort((x,y)=>{
+let sx=statusAcao(x.a).ordem, sy=statusAcao(y.a).ordem;
+if(sx!==sy) return sx-sy;
+return sx===2 ? y.a.final.localeCompare(x.a.final) : x.a.inicio.localeCompare(y.a.inicio);
+});
+listaAcoes.innerHTML="";
+if(lista.length===0){
+listaAcoes.innerHTML="<div class='card'>Nenhuma ação cadastrada ainda.</div>";
+return;
+}
+lista.forEach(({a,i})=>{
+let st=statusAcao(a);
+let cats=a.categorias.map(c=>`• ${c.categoria}<br>&nbsp;&nbsp;Oferta: R$ ${fmtMoeda(c.precoOferta)} | Sell Out: R$ ${fmtMoeda(c.custoSellOut)}/un`).join("<br>");
+listaAcoes.innerHTML+=`
+<div class="card">
+<div style="font-weight:bold;color:${st.cor};">${st.txt}</div>
+<b>${formatarData(a.inicio)} a ${formatarData(a.final)}</b><br>
+${cats}<br>
+${a.valorGerado?`<b>Valor gerado Sell Out:</b> R$ ${fmtMoeda(a.valorGerado)}<br>`:(st.ordem===2?`<div style="background:#fff3cd;border-radius:8px;padding:6px 8px;margin:6px 0;font-size:14px;">⚠️ Valor gerado ainda não informado</div>`:"")}
+<button class="pequeno" onclick="abrirValorAcao(${i})">💰 Valor gerado</button>
+<button class="pequeno" onclick="copiarTexto(gerarTextoAcao(acoesCalendario[${i}]))">📲 Texto</button>
+<button class="pequeno" onclick="gerarPdfAcao(acoesCalendario[${i}])">📄 PDF</button>
+<button class="pequeno editar" onclick="editarAcao(${i})">✏️ Editar</button>
+<button class="pequeno excluir" onclick="excluirAcao(${i})">❌ Excluir</button>
+</div>`;
+});
+}
+
+function abrirValorAcao(i){
+let a=acoesCalendario[i];
+if(!a) return;
+valorAcaoIndex=i;
+valorAcaoInfo.textContent=`${a.rede} — ${formatarData(a.inicio)} a ${formatarData(a.final)}`;
+valorAcaoInput.value=a.valorGerado?formatarMoeda(a.valorGerado):"";
+modalValorAcao.classList.remove("hidden");
+modalValorAcao.style.display="flex";
+setTimeout(()=>valorAcaoInput.focus(),50);
+}
+
+function fecharValorAcao(){
+valorAcaoIndex=null;
+modalValorAcao.classList.add("hidden");
+modalValorAcao.style.display="none";
+}
+
+function salvarValorAcao(){
+if(valorAcaoIndex===null || !acoesCalendario[valorAcaoIndex]){ fecharValorAcao(); return; }
+acoesCalendario[valorAcaoIndex].valorGerado=parseMoeda(valorAcaoInput.value);
+acoesCalendario[valorAcaoIndex].editadoEm=new Date().toISOString();
+save();
+fecharValorAcao();
+renderListaAcoes();
+}
+
+function popularCategoriaAcao(){
+acaoCategoriaSelect.innerHTML="";
+gruposUnicos().forEach(g=>{
+acaoCategoriaSelect.innerHTML+=`<option value="${g}">${g}</option>`;
+});
+}
+
+function novaAcao(){
+acaoEditIndex=null;
+acaoCategoriasSelecionadas=[];
+calendarioFormTitulo.innerText=`Nova Ação — ${acaoRedeAtual}`;
+acaoInicio.value=hojeISO();
+acaoFinal.value="";
+acaoValorGerado.value="";
+acaoObs.value="";
+popularCategoriaAcao();
+renderListaCategoriasAcao();
+show("calendarioForm");
+}
+
+function editarAcao(i){
+let a=acoesCalendario[i];
+acaoEditIndex=i;
+acaoCategoriasSelecionadas=a.categorias.map(c=>({categoria:c.categoria,precoOferta:formatarMoeda(c.precoOferta),custoSellOut:formatarMoeda(c.custoSellOut)}));
+calendarioFormTitulo.innerText=`Editar Ação — ${a.rede}`;
+acaoInicio.value=a.inicio;
+acaoFinal.value=a.final;
+acaoValorGerado.value=a.valorGerado?formatarMoeda(a.valorGerado):"";
+acaoObs.value=a.observacao||"";
+popularCategoriaAcao();
+renderListaCategoriasAcao();
+show("calendarioForm");
+}
+
+function adicionarCategoriaAcao(){
+let cat=acaoCategoriaSelect.value;
+if(!cat){mostrarModalPedidoPro("Selecione uma categoria.","⚠️");return;}
+if(acaoCategoriasSelecionadas.some(c=>c.categoria===cat)){mostrarModalPedidoPro("Essa categoria já foi adicionada.","⚠️");return;}
+acaoCategoriasSelecionadas.push({categoria:cat,precoOferta:"",custoSellOut:""});
+renderListaCategoriasAcao();
+}
+
+function removerCategoriaAcao(i){
+acaoCategoriasSelecionadas.splice(i,1);
+renderListaCategoriasAcao();
+}
+
+function renderListaCategoriasAcao(){
+listaCategoriasAcao.innerHTML="";
+if(acaoCategoriasSelecionadas.length===0){
+listaCategoriasAcao.innerHTML="<div class='aviso'>Nenhuma categoria adicionada ainda.</div>";
+return;
+}
+acaoCategoriasSelecionadas.forEach((c,i)=>{
+let d=document.createElement("div");
+d.className="card";
+d.innerHTML=`<b>${c.categoria}</b>
+<button class="pequeno excluir" onclick="removerCategoriaAcao(${i})">❌</button>
+<label>Preço de oferta (R$)</label>
+<input inputmode="decimal" placeholder="Ex: 5,99" value="${c.precoOferta}">
+<label>Custo de Sell Out por unidade (R$)</label>
+<input inputmode="decimal" placeholder="Ex: 0,50" value="${c.custoSellOut}">`;
+let ins=d.querySelectorAll("input");
+ins[0].oninput=()=>{c.precoOferta=ins[0].value;};
+ins[0].onblur=()=>{ins[0].value=formatarMoeda(ins[0].value);c.precoOferta=ins[0].value;};
+ins[1].oninput=()=>{c.custoSellOut=ins[1].value;};
+ins[1].onblur=()=>{ins[1].value=formatarMoeda(ins[1].value);c.custoSellOut=ins[1].value;};
+listaCategoriasAcao.appendChild(d);
+});
+}
+
+function salvarAcao(){
+if(!acaoInicio.value){mostrarModalPedidoPro("Informe a data de início.","⚠️");return;}
+if(!acaoFinal.value){mostrarModalPedidoPro("Informe a data final.","⚠️");return;}
+if(acaoFinal.value<acaoInicio.value){mostrarModalPedidoPro("A data final não pode ser anterior ao início.","⚠️");return;}
+if(acaoCategoriasSelecionadas.length===0){mostrarModalPedidoPro("Adicione ao menos uma categoria.","⚠️");return;}
+for(let c of acaoCategoriasSelecionadas){
+if(!(parseMoeda(c.precoOferta)>0)){mostrarModalPedidoPro(`Informe o preço de oferta da categoria:\n${c.categoria}`,"⚠️");return;}
+}
+let u=usuarioAtivo();
+let registro={
+rede:acaoRedeAtual,
+inicio:acaoInicio.value,
+final:acaoFinal.value,
+categorias:acaoCategoriasSelecionadas.map(c=>({categoria:c.categoria,precoOferta:parseMoeda(c.precoOferta),custoSellOut:parseMoeda(c.custoSellOut)})),
+valorGerado:parseMoeda(acaoValorGerado.value),
+observacao:acaoObs.value.trim(),
+vendedor:u?u.nome:"-"
+};
+if(acaoEditIndex!==null){
+registro.criadoEm=acoesCalendario[acaoEditIndex].criadoEm;
+registro.editadoEm=new Date().toISOString();
+acoesCalendario[acaoEditIndex]=registro;
+acaoEditIndex=null;
+}else{
+registro.criadoEm=new Date().toISOString();
+acoesCalendario.push(registro);
+}
+save();
+mostrarModalPedidoPro("Ação salva!","💾");
+show("calendarioRede");
+renderListaAcoes();
+}
+
+async function excluirAcao(i){
+if(!await confirmarPedidoPro("Excluir essa ação?")) return;
+acoesCalendario.splice(i,1);
+save();
+renderListaAcoes();
+}
+
+function gerarTextoAcao(a){
+let t=`CALENDÁRIO DE AÇÕES\nRede: ${a.rede}\nPeríodo: ${formatarData(a.inicio)} a ${formatarData(a.final)}\n\n`;
+a.categorias.forEach(c=>{
+t+=`${c.categoria}\nPreço de oferta: R$ ${fmtMoeda(c.precoOferta)}\nCusto de Sell Out por unidade: R$ ${fmtMoeda(c.custoSellOut)}\n\n`;
+});
+if(a.valorGerado) t+=`Valor gerado Sell Out: R$ ${fmtMoeda(a.valorGerado)}\n`;
+if(a.observacao) t+=`Observação: ${a.observacao}\n`;
+return t.trim();
+}
+
+function gerarPdfAcao(a){
+const { jsPDF } = window.jspdf;
+let doc=new jsPDF();
+let y=15;
+doc.setFontSize(14);
+doc.text("CALENDÁRIO DE AÇÕES",105,y,{align:"center"});
+y+=10;
+doc.setFontSize(11);
+doc.text(`Rede: ${a.rede}`,15,y); y+=7;
+doc.text(`Período: ${formatarData(a.inicio)} a ${formatarData(a.final)}`,15,y); y+=10;
+a.categorias.forEach(c=>{
+if(y>255){doc.addPage();y=15;}
+doc.setFont(undefined,'bold');
+doc.text(c.categoria,15,y); y+=6;
+doc.setFont(undefined,'normal');
+doc.text(`Preço de oferta: R$ ${fmtMoeda(c.precoOferta)}`,20,y); y+=6;
+doc.text(`Custo de Sell Out por unidade: R$ ${fmtMoeda(c.custoSellOut)}`,20,y); y+=9;
+});
+if(a.valorGerado){doc.setFont(undefined,'bold');doc.text(`Valor gerado Sell Out: R$ ${fmtMoeda(a.valorGerado)}`,15,y);doc.setFont(undefined,'normal');y+=8;}
+if(a.observacao){let l=doc.splitTextToSize(`Observação: ${a.observacao}`,180);doc.text(l,15,y);y+=l.length*6+4;}
+doc.setFontSize(9);doc.setTextColor(120);
+doc.text(`Vendedor: ${a.vendedor||"-"}  |  Criado em: ${a.criadoEm?new Date(a.criadoEm).toLocaleString('pt-BR'):"-"}`,15,Math.min(y+4,285));
+abrirPdf(doc,`Acao_${a.rede.replace(/[^A-Za-z0-9]/g,"_")}_${a.inicio}.pdf`);
+}
+
+
+/* =========================================================
+   PESQUISA DE PREÇO — Ninfa x concorrência por categoria
+   ========================================================= */
+function escAttr(v){ return String(v==null?"":v).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;"); }
+
+function dataPesquisa(p){ return p.data||p.final||p.inicio||""; }
+
+function renderPesquisaMenu(){
+show("pesquisaMenu");
+listaRedesPesquisa.innerHTML="";
+if(clientes.length===0){
+listaRedesPesquisa.innerHTML="<div class='card'>Nenhuma rede cadastrada ainda.</div>";
+return;
+}
+clientes.forEach(c=>{
+let total=pesquisasPreco.filter(p=>p.rede===c.nome).length;
+listaRedesPesquisa.innerHTML+=`
+<div class="card" onclick="verPesquisasRede('${c.nome.replace(/'/g,"\\'")}')">
+<b>${c.nome}</b><br>
+${total} pesquisa(s) registrada(s)
+</div>`;
+});
+}
+
+function verPesquisasRede(nome){
+pesqRedeAtual=nome;
+pesquisaRedeNome.innerText=`Pesquisa de Preço — ${nome}`;
+show("pesquisaRede");
+renderListaPesquisas();
+}
+
+function renderListaPesquisas(){
+let lista=pesquisasPreco
+.map((p,i)=>({p,i}))
+.filter(x=>x.p.rede===pesqRedeAtual)
+.sort((x,y)=>dataPesquisa(y.p).localeCompare(dataPesquisa(x.p)));
+listaPesquisas.innerHTML="";
+if(lista.length===0){
+listaPesquisas.innerHTML="<div class='card'>Nenhuma pesquisa registrada ainda.</div>";
+return;
+}
+lista.forEach(({p,i})=>{
+let linhas=p.categorias.map(c=>{
+let t=`• <b>${c.categoria}</b><br>&nbsp;&nbsp;Ninfa: R$ ${fmtMoeda(c.precoNinfa)}`;
+(c.concorrentes||[]).forEach(k=>{
+t+=`<br>&nbsp;&nbsp;${k.marca}: R$ ${fmtMoeda(k.preco)}`;
+});
+return t;
+}).join("<br>");
+listaPesquisas.innerHTML+=`
+<div class="card">
+<b>${formatarData(dataPesquisa(p))}</b><br>
+${linhas}<br>
+<button class="pequeno" onclick="copiarTexto(gerarTextoPesquisa(pesquisasPreco[${i}]))">📲 Texto</button>
+<button class="pequeno" onclick="gerarPdfPesquisa(pesquisasPreco[${i}])">📄 PDF</button>
+<button class="pequeno editar" onclick="editarPesquisa(${i})">✏️ Editar</button>
+<button class="pequeno excluir" onclick="excluirPesquisa(${i})">❌ Excluir</button>
+</div>`;
+});
+}
+
+function popularCategoriaPesquisa(){
+pesqCategoriaSelect.innerHTML="";
+gruposUnicos().forEach(g=>{
+pesqCategoriaSelect.innerHTML+=`<option value="${escAttr(g)}">${g}</option>`;
+});
+}
+
+function novaPesquisa(){
+pesqEditIndex=null;
+pesqCategorias=[];
+pesquisaFormTitulo.innerText=`Nova Pesquisa — ${pesqRedeAtual}`;
+pesqData.value=hojeISO();
+pesqObs.value="";
+popularCategoriaPesquisa();
+renderCategoriasPesquisa();
+show("pesquisaForm");
+}
+
+function editarPesquisa(i){
+let p=pesquisasPreco[i];
+pesqEditIndex=i;
+pesqCategorias=p.categorias.map(c=>({
+categoria:c.categoria,
+precoNinfa:formatarMoeda(c.precoNinfa),
+concorrentes:(c.concorrentes||[]).map(k=>({marca:k.marca,preco:formatarMoeda(k.preco)}))
+}));
+pesquisaFormTitulo.innerText=`Editar Pesquisa — ${p.rede}`;
+pesqData.value=dataPesquisa(p);
+pesqObs.value=p.observacao||"";
+popularCategoriaPesquisa();
+renderCategoriasPesquisa();
+show("pesquisaForm");
+}
+
+function adicionarCategoriaPesquisa(){
+let cat=pesqCategoriaSelect.value;
+if(!cat){mostrarModalPedidoPro("Selecione uma categoria.","⚠️");return;}
+if(pesqCategorias.some(c=>c.categoria===cat)){mostrarModalPedidoPro("Essa categoria já foi adicionada.","⚠️");return;}
+pesqCategorias.push({categoria:cat,precoNinfa:"",concorrentes:[]});
+renderCategoriasPesquisa();
+}
+
+function removerCategoriaPesquisa(i){
+pesqCategorias.splice(i,1);
+renderCategoriasPesquisa();
+}
+
+function adicionarConcorrentePesquisa(i){
+pesqCategorias[i].concorrentes.push({marca:"",preco:""});
+renderCategoriasPesquisa();
+}
+
+function removerConcorrentePesquisa(i,k){
+pesqCategorias[i].concorrentes.splice(k,1);
+renderCategoriasPesquisa();
+}
+
+function renderCategoriasPesquisa(){
+listaCategoriasPesquisa.innerHTML="";
+if(pesqCategorias.length===0){
+listaCategoriasPesquisa.innerHTML="<div class='aviso'>Nenhuma categoria adicionada ainda.</div>";
+return;
+}
+pesqCategorias.forEach((c,i)=>{
+let d=document.createElement("div");
+d.className="card";
+d.innerHTML=`<b>${c.categoria}</b>
+<button class="pequeno excluir" onclick="removerCategoriaPesquisa(${i})">❌</button>
+<label>Preço da Ninfa no PDV (R$)</label>
+<input class="pNinfa" inputmode="decimal" placeholder="Ex: 5,99" value="${escAttr(c.precoNinfa)}">
+<div class="listaConc"></div>
+<button class="secundario pequeno" onclick="adicionarConcorrentePesquisa(${i})">➕ Adicionar marca concorrente</button>`;
+let inN=d.querySelector(".pNinfa");
+inN.oninput=()=>{c.precoNinfa=inN.value;};
+inN.onblur=()=>{inN.value=formatarMoeda(inN.value);c.precoNinfa=inN.value;};
+let box=d.querySelector(".listaConc");
+c.concorrentes.forEach((k,j)=>{
+let r=document.createElement("div");
+r.style.cssText="margin:8px 0;padding:8px;border:1px solid #ddd;border-radius:8px;background:#fffdf0;";
+r.innerHTML=`<input class="kMarca" placeholder="Marca concorrente (ex: Piraquê)" value="${escAttr(k.marca)}">
+<input class="kPreco" inputmode="decimal" placeholder="Preço da concorrência (R$)" value="${escAttr(k.preco)}">
+<button class="pequeno excluir" onclick="removerConcorrentePesquisa(${i},${j})">❌ Remover marca</button>`;
+let iM=r.querySelector(".kMarca"),iP=r.querySelector(".kPreco");
+iM.oninput=()=>{k.marca=iM.value;};
+iP.oninput=()=>{k.preco=iP.value;};
+iP.onblur=()=>{iP.value=formatarMoeda(iP.value);k.preco=iP.value;};
+box.appendChild(r);
+});
+listaCategoriasPesquisa.appendChild(d);
+});
+}
+
+function salvarPesquisa(){
+if(!pesqData.value){mostrarModalPedidoPro("Informe a data da pesquisa.","⚠️");return;}
+if(pesqCategorias.length===0){mostrarModalPedidoPro("Adicione ao menos uma categoria.","⚠️");return;}
+let cats=[];
+for(let c of pesqCategorias){
+if(!(parseMoeda(c.precoNinfa)>0)){mostrarModalPedidoPro(`Informe o preço da Ninfa no PDV da categoria:\n${c.categoria}`,"⚠️");return;}
+let concs=[];
+for(let k of c.concorrentes){
+let marca=(k.marca||"").trim(), preco=parseMoeda(k.preco);
+if(!marca && !(preco>0)) continue; // linha vazia: ignora
+if(!marca){mostrarModalPedidoPro(`Informe a marca concorrente da categoria:\n${c.categoria}`,"⚠️");return;}
+if(!(preco>0)){mostrarModalPedidoPro(`Informe o preço da marca ${marca} (${c.categoria}).`,"⚠️");return;}
+concs.push({marca,preco});
+}
+cats.push({categoria:c.categoria,precoNinfa:parseMoeda(c.precoNinfa),concorrentes:concs});
+}
+let u=usuarioAtivo();
+let registro={rede:pesqRedeAtual,data:pesqData.value,categorias:cats,observacao:pesqObs.value.trim(),vendedor:u?u.nome:"-"};
+if(pesqEditIndex!==null){
+registro.criadoEm=pesquisasPreco[pesqEditIndex].criadoEm;
+registro.editadoEm=new Date().toISOString();
+pesquisasPreco[pesqEditIndex]=registro;
+pesqEditIndex=null;
+}else{
+registro.criadoEm=new Date().toISOString();
+pesquisasPreco.push(registro);
+}
+save();
+mostrarModalPedidoPro("Pesquisa salva!","💾");
+show("pesquisaRede");
+renderListaPesquisas();
+}
+
+async function excluirPesquisa(i){
+if(!await confirmarPedidoPro("Excluir essa pesquisa de preço?")) return;
+pesquisasPreco.splice(i,1);
+save();
+renderListaPesquisas();
+}
+
+function gerarTextoPesquisa(p){
+let t=`PESQUISA DE PREÇO\nRede: ${p.rede}\nData da pesquisa: ${formatarData(dataPesquisa(p))}\n\n`;
+p.categorias.forEach(c=>{
+t+=`${c.categoria}\nNinfa (PDV): R$ ${fmtMoeda(c.precoNinfa)}\n`;
+(c.concorrentes||[]).forEach(k=>{
+t+=`${k.marca}: R$ ${fmtMoeda(k.preco)}\n`;
+});
+t+="\n";
+});
+if(p.observacao) t+=`Observação: ${p.observacao}\n`;
+return t.trim();
+}
+
+function gerarPdfPesquisa(p){
+const { jsPDF } = window.jspdf;
+let doc=new jsPDF();
+let y=15;
+function novaPagina(){doc.addPage();y=15;}
+doc.setFontSize(14);
+doc.text("PESQUISA DE PREÇO — NINFA x CONCORRÊNCIA",105,y,{align:"center"});
+y+=10;
+doc.setFontSize(11);
+doc.text(`Rede: ${p.rede}`,15,y); y+=7;
+doc.text(`Data da pesquisa: ${formatarData(dataPesquisa(p))}`,15,y); y+=7;
+doc.text(`Vendedor: ${p.vendedor||"-"}`,15,y); y+=10;
+p.categorias.forEach(c=>{
+let concs=c.concorrentes||[];
+let alt=14+(concs.length+1)*7+4;
+if(y+alt>275) novaPagina();
+doc.setFillColor(255,204,0);
+doc.rect(15,y-5,180,8,"F");
+doc.setFont(undefined,'bold');
+doc.setFontSize(11);
+doc.text(c.categoria,17,y); y+=8;
+doc.setFont(undefined,'bold');
+doc.text("Marca",17,y); doc.text("Preço",125,y);
+y+=2; doc.setDrawColor(180); doc.line(15,y,195,y); y+=5;
+doc.setFont(undefined,'normal');
+doc.text("Ninfa (PDV)",17,y); doc.text(`R$ ${fmtMoeda(c.precoNinfa)}`,125,y); y+=7;
+concs.forEach(k=>{
+doc.text(doc.splitTextToSize(k.marca,70)[0],17,y);
+doc.text(`R$ ${fmtMoeda(k.preco)}`,125,y);
+y+=7;
+});
+if(concs.length===0){doc.setTextColor(120);doc.text("Sem concorrência informada",17,y);doc.setTextColor(0);y+=7;}
+y+=5;
+});
+if(p.observacao){
+if(y>265) novaPagina();
+doc.setFont(undefined,'bold'); doc.text("Observação:",15,y); y+=7;
+doc.setFont(undefined,'normal');
+let l=doc.splitTextToSize(p.observacao,180); doc.text(l,15,y); y+=l.length*6+4;
+}
+if(y>275) novaPagina();
+doc.setFontSize(9);doc.setTextColor(120);
+doc.text(`Criado em: ${p.criadoEm?new Date(p.criadoEm).toLocaleString('pt-BR'):"-"}`,15,y+2);
+abrirPdf(doc,`Pesquisa_Preco_${p.rede.replace(/[^A-Za-z0-9]/g,"_")}_${dataPesquisa(p)}.pdf`);
 }
 
 /* =========================================================
